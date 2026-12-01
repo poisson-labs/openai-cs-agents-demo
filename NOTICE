@@ -1,0 +1,60 @@
+openai-cs-agents-demo (Poisson Labs fork)
+
+This repository is a fork of openai/openai-cs-agents-demo
+(https://github.com/openai/openai-cs-agents-demo), taken at commit
+bd7bfca0f5abf50529370814c3e7c88542011925. Upstream's history is kept as
+upstream made it.
+
+Upstream
+
+  openai/openai-cs-agents-demo is released under the MIT License. Its LICENSE
+  file, kept unchanged in this repository, opens:
+
+      Copyright 2025 OpenAI
+
+      Permission is hereby granted, free of charge, to any person obtaining a
+      copy of this software and associated documentation files (the
+      "Software"), to deal in the Software without restriction [...]
+
+  Source: https://github.com/openai/openai-cs-agents-demo/blob/bd7bfca0f5abf50529370814c3e7c88542011925/LICENSE
+
+  Every file this notice does not list below is upstream's, unchanged.
+
+Changes made in this fork
+
+  Copyright (c) 2026 Poisson Labs
+
+  The changes are released under the same MIT License.
+
+  Added:
+    python-backend/airline/prompts/   each agent's instructions, moved out of
+                                      airline/agents.py into six files; the
+                                      text is upstream's
+    poisson_turn.py                   a function that plays one customer turn
+    poisson.toml                      how the demo is run, played and scored
+    scenarios/                        four scenarios as data files
+    NOTICE                            this file
+
+  Changed:
+    python-backend/airline/agents.py  reads the instructions from prompts/ and
+                                      the agents' model from
+                                      OPENAI_DEFAULT_MODEL
+    python-backend/requirements.txt   each package pinned at one version;
+                                      openinference-instrumentation-openai-agents
+                                      added
+    README.md                         a section on the fork, above upstream's
+                                      README
+    .gitignore                        devlog.md is ignored
+
+Packages
+
+  The packages python-backend/requirements.txt names are installed from PyPI
+  and are not copied into this repository. Their licenses, as each package's
+  own metadata or license file states them at the pinned version:
+
+    openai-agents                                MIT
+    openai-chatkit                               Apache-2.0
+    pydantic                                     MIT
+    fastapi                                      MIT
+    uvicorn                                      BSD-3-Clause
+    openinference-instrumentation-openai-agents  Apache-2.0
