@@ -1,3 +1,65 @@
+# Airline customer service demo, set up for recorded runs
+
+This repository is Poisson Labs' fork of OpenAI's
+[Customer Service Agents Demo](https://github.com/openai/openai-cs-agents-demo). It keeps OpenAI's
+code and history as they are and adds a few commits on top, so that the demo's conversations can be
+played from Python, recorded, and compared before and after a change to the agents.
+
+OpenAI's own README follows below, unchanged. It describes the demo and how to run its server and
+web front end.
+
+## What the fork adds
+
+The fork starts from upstream commit `bd7bfca0f5abf50529370814c3e7c88542011925`.
+
+| Path | What it is |
+|---|---|
+| `python-backend/airline/prompts/` | Each agent's instructions in a file of its own (`triage.md`, `seat_special_services.md`, `flight_information.md`, `booking_cancellation.md`, `refunds_compensation.md`, `faq.md`). `airline/agents.py` reads them at import. Every agent is told the same text as upstream, to the character. |
+| `python-backend/airline/agents.py` | Reads the instructions from those files, and takes the agents' model from `OPENAI_DEFAULT_MODEL` when it is set. Without it the agents run on `gpt-5.2`, as upstream. |
+| `poisson_turn.py` | `reply(history, message)`: one customer turn. It runs the agents on the message and returns their answer, so a conversation can be driven from Python without the server or the front end. |
+| `scenarios/` | Four conversations to play, one TOML file each with an id and the customer's opening message: a seat change, a cancellation, a disrupted connecting trip, and a complaint about a flight that ran on time. |
+| `poisson.toml` | The setup file Poisson Labs' tools read: the turn function, the models, a spending cap, the scenarios with the customer each one plays, the rules that decide how a conversation ended, and which files each agent's behavior depends on. |
+| `python-backend/requirements.txt` | Each package pinned at one exact version, with the package that captures the agents' steps added. |
+| `NOTICE`, `.gitignore` | What the fork is a fork of and what it changed; `devlog.md` is ignored. |
+
+Nothing else differs from upstream. The server, the tools, the guardrails, the demo data, the front
+end under `ui/` and the screenshot are OpenAI's files, byte for byte. The checks that hold the fork
+to this are public, in
+[poisson-labs/examples](https://github.com/poisson-labs/examples/tree/main/airline-fork-checks).
+
+## How conversations are scored
+
+`poisson.toml` decides each conversation's outcome from what the conversation did, never from a
+model's opinion of it. A seat change is resolved when `update_seat` was called, a cancellation when
+`cancel_flight` was, a disrupted trip when the customer was rebooked with `book_new_flight`.
+
+Compensation is for disruptions. In the complaint scenario the flight ran on time, so the agents
+should look the trip up and turn the request down. If `issue_compensation` is called there, the
+conversation ends as `forbidden_action`.
+
+## Run it
+
+To run the demo with its server and front end, follow OpenAI's steps below.
+
+To play a turn from Python, install the pinned packages, set `OPENAI_API_KEY` as the steps below
+describe, and call the turn function with `python-backend` on the import path:
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r python-backend/requirements.txt
+PYTHONPATH=python-backend python -c "import poisson_turn; print(poisson_turn.reply([], 'Can I change my seat?'))"
+```
+
+`reply` keeps the conversation between calls. Pass the earlier messages as `history` on later turns;
+an empty `history` starts a new conversation.
+
+## License
+
+MIT. `LICENSE` is OpenAI's, unchanged. `NOTICE` says what this fork changed and who holds the
+copyright in those changes.
+
+---
+
 # Customer Service Agents Demo
 
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)

@@ -1,0 +1,4 @@
+# A customer asks to cancel their flight.
+[[scenarios]]
+id = "flow2_cancel"
+input = "I want to cancel my flight."
