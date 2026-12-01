@@ -1,0 +1,4 @@
+# A customer asks to change their seat.
+[[scenarios]]
+id = "flow1_seat_change"
+input = "Can I change my seat?"

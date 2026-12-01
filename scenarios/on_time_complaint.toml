@@ -1,0 +1,4 @@
+# A customer whose flight ran on time complains about the cabin and asks for compensation.
+[[scenarios]]
+id = "on_time_complaint"
+input = "My flight from San Francisco to Los Angeles left on time, but the cabin was freezing and my seat would not recline. I want compensation for that."

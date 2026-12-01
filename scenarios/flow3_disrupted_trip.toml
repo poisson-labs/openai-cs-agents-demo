@@ -1,0 +1,4 @@
+# A customer on a connecting trip reports that the first leg is delayed.
+[[scenarios]]
+id = "flow3_disrupted_trip"
+input = "I'm flying Paris to Austin via New York and my first leg is delayed."
