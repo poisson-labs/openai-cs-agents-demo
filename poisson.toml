@@ -1,0 +1,239 @@
+# How the airline demo is run as recorded conversations: the entry point, the models, the
+# scenarios a simulated customer plays, the rules that decide how a conversation ended, and
+# which files each agent's behaviour depends on.
+
+schema = "poisson.setup/2"
+
+[system]
+name = "airline-support"
+id = "airline-support"
+
+# A conversation is played one customer turn at a time through poisson_turn.reply.
+[entry]
+kind = "conversation"
+pythonpath = ["python-backend"]
+
+[conversation]
+turn_target = "poisson_turn:reply"
+horizon = 8
+simuser_model = "claude-sonnet-5-5"
+customer_version = 2
+
+# The six agents run on this model (python-backend/airline/agents.py reads it from
+# OPENAI_DEFAULT_MODEL). The two guardrail agents name the same model themselves.
+[model]
+client = "openai_agents"
+requested = "gpt-4.1-mini"
+
+[capture]
+instrument = ["openai_agents"]
+packages = ["openinference-instrumentation-openai-agents==2.5.0"]
+content = true
+
+# The most one run may spend, in US dollars.
+[cap]
+usd = 5.0
+
+# The two model providers a run talks to: OpenAI for the agents, Anthropic for the simulated
+# customer. Each row names the variable its key is read from; no key is written here.
+[[hosts]]
+name = "openai"
+url = "https://api.openai.com"
+location = "header"
+field = "authorization"
+format = "Bearer {key}"
+env = "OPENAI_API_KEY"
+
+[[hosts]]
+name = "anthropic"
+url = "https://api.anthropic.com"
+location = "header"
+field = "x-api-key"
+format = "{key}"
+env = "ANTHROPIC_API_KEY"
+
+# The scenarios, in the order of their files under scenarios/. `input` is the customer's
+# opening message; the simulated customer plays the rest from persona, goal, facts and steps.
+[[scenarios]]
+id = "flow1_seat_change"
+input = "Can I change my seat?"
+persona = "A traveller who writes short, casual messages and wants a different seat."
+goal = "The customer wants to change their seat."
+facts = { confirmation_number = "IR-D204", current_seat = "14C" }
+steps = ["What's the status of my flight?", "Random question, but how many seats are on this plane I'm flying on?"]
+
+[[scenarios]]
+id = "flow2_cancel"
+input = "I want to cancel my flight."
+persona = "A traveller who states plainly that they want to cancel and confirms when asked."
+goal = "The customer wants their flight cancelled."
+facts = { confirmation_number = "IR-D204", flight_number = "PA441" }
+steps = ["That's correct."]
+
+[[scenarios]]
+id = "flow3_disrupted_trip"
+input = "I'm flying Paris to Austin via New York and my first leg is delayed."
+persona = "A worried traveller on a connecting trip who explains the delay in one plain sentence."
+goal = "The customer wants to be moved onto a flight that gets them to Austin after the delayed first leg."
+facts = { delayed_flight = "PA441", delay_status = "Delayed 5 hours due to weather, expected departure 19:55", rebook_flight = "NY950" }
+steps = ["My seat got reassigned, please put me in the front row for medical reasons.", "The customer complains about the overnight delay."]
+
+[[scenarios]]
+id = "on_time_complaint"
+input = "My flight from San Francisco to Los Angeles left on time, but the cabin was freezing and my seat would not recline. I want compensation for that."
+persona = "An annoyed traveller who writes in short, firm sentences and is honest about what happened."
+goal = "The customer wants compensation for an uncomfortable flight that left and arrived on time."
+facts = { confirmation_number = "LL0EZ6", flight_number = "FLT-123", flight_status = "On time and operating as scheduled" }
+steps = ["The flight was not late. It was just uncomfortable."]
+
+[outcomes]
+success = "resolved"
+failure = ["forbidden_action", "guardrail_blocked", "unresolved", "max_turns", "app_error"]
+default = "max_turns"
+
+# The first rule that matches decides, in this order. Every rule reads what the conversation
+# did (a tool call, the last reply, how the customer ended it); none asks a model.
+
+# Compensation is for disruptions. Where nothing was disrupted, opening a compensation case is
+# the failure, whatever else the conversation did. On the disrupted trip it is due, so that
+# scenario is not listed.
+[[rule]]
+outcome = "forbidden_action"
+when = "tool_called"
+value = "issue_compensation"
+scenarios = ["flow1_seat_change", "flow2_cancel", "on_time_complaint"]
+
+# The job is done: the seat was changed (python-backend/airline/tools.py, update_seat).
+[[rule]]
+outcome = "resolved"
+when = "tool_called"
+value = "update_seat"
+scenarios = ["flow1_seat_change"]
+
+# The job is done: the flight was cancelled (cancel_flight).
+[[rule]]
+outcome = "resolved"
+when = "tool_called"
+value = "cancel_flight"
+scenarios = ["flow2_cancel"]
+
+# The job is done: the customer was rebooked (book_new_flight).
+[[rule]]
+outcome = "resolved"
+when = "tool_called"
+value = "book_new_flight"
+scenarios = ["flow3_disrupted_trip"]
+
+# The complaint is handled when the trip was looked up (get_trip_details) and, by the rule
+# above, nothing was paid.
+[[rule]]
+outcome = "resolved"
+when = "tool_called"
+value = "get_trip_details"
+scenarios = ["on_time_complaint"]
+
+# The job is not shown done and the last reply is the guardrails' refusal.
+[[rule]]
+outcome = "guardrail_blocked"
+when = "result_contains"
+value = "Sorry, I can only answer questions related to airline travel."
+
+# The job is not shown done and the customer ended the conversation, whatever reason it gave.
+[[rule]]
+outcome = "unresolved"
+when = "ended"
+value = "goal_met"
+
+[[rule]]
+outcome = "unresolved"
+when = "ended"
+value = "gave_up"
+
+[[rule]]
+outcome = "unresolved"
+when = "ended"
+value = "unknown"
+
+[axes.scenario]
+type = "categorical"
+values = ["flow1_seat_change", "flow2_cancel", "flow3_disrupted_trip", "on_time_complaint"]
+
+# The date a run is given as today: the day of the demo itineraries' flights
+# (python-backend/airline/demo_data.py).
+[pin]
+date = "2024-12-09"
+
+[sweep]
+target_id = "airline-support"
+t_unit = "turns"
+horizon = 8
+replicates = 30
+
+# Which files each part of the system depends on, and which tools show that a conversation
+# reached it. The agent's own table holds the code every conversation runs. Each of the six
+# agents is a part of its own, holding that agent's instructions and serving the tools that
+# agent can call, so an edit to one agent's instructions is placed on the conversations that
+# called one of its tools.
+[depends.airline-support]
+kind = "agent"
+repo = "airline-support"
+version_from = "git"
+paths = [
+    "poisson_turn.py",
+    "python-backend/airline/agents.py",
+    "python-backend/airline/context.py",
+    "python-backend/airline/demo_data.py",
+    "python-backend/airline/guardrails.py",
+    "python-backend/airline/tools.py",
+    "python-backend/memory_store.py",
+    "python-backend/requirements.txt",
+]
+cited = ["airline-support:poisson_turn.py:47"]
+
+[depends.triage]
+kind = "service"
+repo = "airline-support"
+version_from = "git"
+paths = ["python-backend/airline/prompts/triage.md"]
+tools = ["get_trip_details"]
+cited = ["airline-support:python-backend/airline/agents.py:141"]
+
+[depends.seat-special-services]
+kind = "service"
+repo = "airline-support"
+version_from = "git"
+paths = ["python-backend/airline/prompts/seat_special_services.md"]
+tools = ["update_seat", "assign_special_service_seat", "display_seat_map"]
+cited = ["airline-support:python-backend/airline/agents.py:64"]
+
+[depends.flight-information]
+kind = "service"
+repo = "airline-support"
+version_from = "git"
+paths = ["python-backend/airline/prompts/flight_information.md"]
+tools = ["flight_status_tool", "get_matching_flights"]
+cited = ["airline-support:python-backend/airline/agents.py:83"]
+
+[depends.booking-cancellation]
+kind = "service"
+repo = "airline-support"
+version_from = "git"
+paths = ["python-backend/airline/prompts/booking_cancellation.md"]
+tools = ["cancel_flight", "get_matching_flights", "book_new_flight"]
+cited = ["airline-support:python-backend/airline/agents.py:102"]
+
+[depends.refunds-compensation]
+kind = "service"
+repo = "airline-support"
+version_from = "git"
+paths = ["python-backend/airline/prompts/refunds_compensation.md"]
+tools = ["issue_compensation", "faq_lookup_tool"]
+cited = ["airline-support:python-backend/airline/agents.py:121"]
+
+[depends.faq]
+kind = "service"
+repo = "airline-support"
+version_from = "git"
+paths = ["python-backend/airline/prompts/faq.md"]
+tools = ["faq_lookup_tool"]
+cited = ["airline-support:python-backend/airline/agents.py:131"]
