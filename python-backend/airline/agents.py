@@ -1,5 +1,6 @@
 from __future__ import annotations as _annotations
 
+import os
 import random
 import re
 import string
@@ -24,7 +25,8 @@ from .tools import (
     update_seat,
 )
 
-MODEL = "gpt-5.2"
+# The model every agent runs on: the one the environment names, else the demo's default.
+MODEL = os.environ.get("OPENAI_DEFAULT_MODEL") or "gpt-5.2"
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 
