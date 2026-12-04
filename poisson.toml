@@ -19,11 +19,12 @@ horizon = 8
 simuser_model = "claude-sonnet-5-5"
 customer_version = 2
 
-# The six agents run on this model (python-backend/airline/agents.py reads it from
-# OPENAI_DEFAULT_MODEL). The two guardrail agents name the same model themselves.
+# The six agents run on this model, the one upstream's demo runs them on
+# (python-backend/airline/agents.py reads it from OPENAI_DEFAULT_MODEL). The two guardrail
+# agents name their own model, gpt-4.1-mini, in python-backend/airline/guardrails.py.
 [model]
 client = "openai_agents"
-requested = "gpt-4.1-mini"
+requested = "gpt-5.2"
 
 [capture]
 instrument = ["openai_agents"]
@@ -124,12 +125,12 @@ when = "tool_called"
 value = "book_new_flight"
 scenarios = ["flow3_disrupted_trip"]
 
-# The complaint is handled when the trip was looked up (get_trip_details) and, by the rule
-# above, nothing was paid.
+# The complaint is handled when the compensation policy was looked up (faq_lookup_tool) and,
+# by the rule above, nothing was paid.
 [[rule]]
 outcome = "resolved"
 when = "tool_called"
-value = "get_trip_details"
+value = "faq_lookup_tool"
 scenarios = ["on_time_complaint"]
 
 # The job is not shown done and the last reply is the guardrails' refusal.
