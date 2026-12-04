@@ -29,7 +29,9 @@ Changes made in this fork
   Added:
     python-backend/airline/prompts/   each agent's instructions, moved out of
                                       airline/agents.py into six files; the
-                                      text is upstream's
+                                      text is upstream's, with one refunds
+                                      policy line added to
+                                      refunds_compensation.md
     poisson_turn.py                   a function that plays one customer turn
     poisson.toml                      how the demo is run, played and scored
     scenarios/                        four scenarios as data files

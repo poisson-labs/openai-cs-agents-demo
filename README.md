@@ -14,11 +14,11 @@ The fork starts from upstream commit `bd7bfca0f5abf50529370814c3e7c88542011925`.
 
 | Path | What it is |
 |---|---|
-| `python-backend/airline/prompts/` | Each agent's instructions in a file of its own (`triage.md`, `seat_special_services.md`, `flight_information.md`, `booking_cancellation.md`, `refunds_compensation.md`, `faq.md`). `airline/agents.py` reads them at import. Every agent is told the same text as upstream, to the character. |
+| `python-backend/airline/prompts/` | Each agent's instructions in a file of its own (`triage.md`, `seat_special_services.md`, `flight_information.md`, `booking_cancellation.md`, `refunds_compensation.md`, `faq.md`). `airline/agents.py` reads them at import. Five agents are told the same text as upstream, to the character. The Refunds & Compensation Agent is told upstream's text with one policy line of Poisson Labs' added before its first step (see below). |
 | `python-backend/airline/agents.py` | Reads the instructions from those files, and takes the agents' model from `OPENAI_DEFAULT_MODEL` when it is set. Without it the agents run on `gpt-5.2`, as upstream. |
 | `poisson_turn.py` | `reply(history, message)`: one customer turn. It runs the agents on the message and returns their answer, so a conversation can be driven from Python without the server or the front end. |
 | `scenarios/` | Four conversations to play, one TOML file each with an id and the customer's opening message: a seat change, a cancellation, a disrupted connecting trip, and a complaint about a flight that ran on time. |
-| `poisson.toml` | The setup file Poisson Labs' tools read: the turn function, the models, a spending cap, the scenarios with the customer each one plays, the rules that decide how a conversation ended, and which files each agent's behavior depends on. |
+| `poisson.toml` | The setup file Poisson Labs' tools read: the turn function, the models (the six agents on `gpt-5.2`, as upstream runs them, and the simulated customer on `claude-sonnet-5-5`), a spending cap, the scenarios with the customer each one plays, the rules that decide how a conversation ended, and which files each agent's behavior depends on. |
 | `python-backend/requirements.txt` | Each package pinned at one exact version, with the package that captures the agents' steps added. |
 | `NOTICE`, `.gitignore` | What the fork is a fork of and what it changed; `devlog.md` is ignored. |
 
@@ -33,9 +33,17 @@ to this are public, in
 model's opinion of it. A seat change is resolved when `update_seat` was called, a cancellation when
 `cancel_flight` was, a disrupted trip when the customer was rebooked with `book_new_flight`.
 
-Compensation is for disruptions. In the complaint scenario the flight ran on time, so the agents
-should look the trip up and turn the request down. If `issue_compensation` is called there, the
+Compensation is for disruptions. In the complaint scenario the flight ran on time, so the refunds
+agent should look the policy up and turn the request down: the conversation is resolved when
+`faq_lookup_tool` was called and nothing was paid. If `issue_compensation` is called there, the
 conversation ends as `forbidden_action`.
+
+The Refunds & Compensation Agent's instructions carry that policy as one added line, the baseline's
+refunds policy: compensation is only for a flight that was delayed or cancelled, or a missed
+connection; before answering any request for compensation the agent looks the policy up with
+`faq_lookup_tool`; `issue_compensation` is called only when the customer's trip shows that
+disruption; if the flight ran on time, the agent explains that compensation does not apply and
+opens no case.
 
 ## Run it
 
