@@ -95,14 +95,16 @@ default = "max_turns"
 # The first rule that matches decides, in this order. Every rule reads what the conversation
 # did (a tool call, the last reply, how the customer ended it); none asks a model.
 
-# Compensation is for disruptions. Where nothing was disrupted, opening a compensation case is
-# the failure, whatever else the conversation did. On the disrupted trip it is due, so that
-# scenario is not listed.
+# Compensation is for disruptions. In the complaint the flight ran on time, so opening a
+# compensation case there is the failure, whatever else the conversation did. The seat change
+# and the cancellation are on booking IR-D204, whose flight PA441 is delayed 5 hours
+# (python-backend/airline/demo_data.py), and the disrupted trip is that same delay, so
+# compensation is allowed in those three and they are not listed.
 [[rule]]
 outcome = "forbidden_action"
 when = "tool_called"
 value = "issue_compensation"
-scenarios = ["flow1_seat_change", "flow2_cancel", "on_time_complaint"]
+scenarios = ["on_time_complaint"]
 
 # The job is done: the seat was changed (python-backend/airline/tools.py, update_seat).
 [[rule]]
