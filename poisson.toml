@@ -170,7 +170,7 @@ date = "2024-12-09"
 target_id = "airline-support"
 t_unit = "turns"
 horizon = 8
-replicates = 30
+replicates = 31
 
 # Which files each part of the system depends on, and which tools show that a conversation
 # reached it. The agent's own table holds the code every conversation runs. Each of the six
@@ -183,6 +183,7 @@ repo = "airline-support"
 version_from = "git"
 paths = [
     "poisson_turn.py",
+    "python-backend/airline/__init__.py",
     "python-backend/airline/agents.py",
     "python-backend/airline/context.py",
     "python-backend/airline/demo_data.py",
